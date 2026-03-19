@@ -1,0 +1,88 @@
+//Game Created by @SilverTigerr667 using DelightEx Nova All Rights Reserved
+let cameraItem = Camera.focusedItem; 
+cameraItem.multiplayer.synchronized = false;
+
+
+let characterProto = Scene.getItem("player");
+
+if (characterProto) {
+    characterProto.multiplayer.synchronized = false;
+    characterProto.active = false;
+} else {
+    
+}
+// ---------------------------------
+
+
+async function startMultiplayer() {
+    if (!characterProto) {
+        
+        return; 
+    }
+
+   
+    await Multiplayer.startSession();
+    if (Multiplayer.isClient) {
+        Debug.log("Joined to the multiplayer session");
+    } else {
+        Debug.log("Started a multiplayer host, link " + Multiplayer.joinLink);
+        Input.copyToClipboard(Multiplayer.joinLink);
+    }
+    
+   
+    let character = characterProto.copy() as AnimatedItem;
+    character.active = true;
+    character.multiplayer.synchronized = true;
+    character.setProperty("playerId", Multiplayer.me.id);
+
+  
+    Time.scheduleRepeating(() => {
+       
+        character.transform.position = cameraItem.transform.position;
+        
+       
+        let forward = cameraItem.transform.forward;
+        character.transform.setDirection(new Vector3(forward.x, forward.y, 0));
+        
+        
+        
+       
+        character.transform.translateLocal(Vector3.axisY.mult(-1)); 
+        
+        
+        character.transform.translateLocal(Vector3.axisZ.mult(-1)); 
+        
+      
+        character.transform.translateLocal(Vector3.axisX.mult(-0.2)); 
+    });
+    
+   
+    Camera.addToCollisionFilter(character);
+
+    
+    let wasMoving = false;
+    let lastX = cameraItem.transform.position.x;
+    let lastY = cameraItem.transform.position.y;
+    
+    Time.scheduleRepeating(() => {
+        let newPos = cameraItem.transform.position;
+        let moving = false;
+        
+        if (newPos.x != lastX || newPos.y != lastY) {
+            lastX = newPos.x;
+            lastY = newPos.y;
+            moving = true;
+        }
+        
+        if (wasMoving != moving) {
+            wasMoving = moving;
+            if (moving) {
+               character.animation.playLooping("Run"); 
+            } else {
+                character.animation.playLooping("Point"); 
+            }
+        }
+    });
+}
+
+startMultiplayer();
